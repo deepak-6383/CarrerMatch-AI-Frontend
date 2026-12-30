@@ -7,6 +7,13 @@
 
 export const API_PREFIX = '/api/v1'
 
+/**
+ * Where the API lives. Empty (default) = same origin: in development Vite forwards /api to the
+ * backend, in Docker nginx does. A deployed frontend (e.g. Vercel) sets VITE_API_BASE_URL at build
+ * time to the backend's public URL, e.g. https://careermatch-api.onrender.com
+ */
+export const API_BASE_URL = String(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+
 export class ApiError extends Error {
   readonly status: number
 
@@ -17,7 +24,8 @@ export class ApiError extends Error {
   }
 }
 
-const UNREACHABLE = 'Cannot reach the CareerMatch API. Make sure the backend is running on port 8000.'
+const UNREACHABLE =
+  'Cannot reach the CareerMatch API. If it was idle it can take up to a minute to start; please try again.'
 
 interface ValidationIssue {
   loc?: (string | number)[]
@@ -55,7 +63,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const isForm = body instanceof FormData
   let response: Response
   try {
-    response = await fetch(`${API_PREFIX}${path}`, {
+    response = await fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
       ...init,
       headers: {
         Accept: 'application/json',

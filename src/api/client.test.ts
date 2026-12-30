@@ -57,9 +57,22 @@ describe('request', () => {
     expect(error).toMatchObject({ status: 409, message: 'Already exists.' })
   })
 
+  it('prefixes requests with VITE_API_BASE_URL when it is set (deployed frontend)', async () => {
+    vi.resetModules()
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.com/')
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const client = await import('./client')
+    await client.request('/things')
+    const [url] = fetchMock.mock.calls[0] as unknown as [string]
+    expect(url).toBe('https://api.example.com/api/v1/things')
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
   it('throws a clear ApiError when the network fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
-    await expect(request('/x')).rejects.toMatchObject({ status: 0, message: expect.stringMatching(/backend is running/) })
+    await expect(request('/x')).rejects.toMatchObject({ status: 0, message: expect.stringMatching(/Cannot reach the CareerMatch API/) })
   })
 
   it('returns the body of accepted error statuses (health checks)', async () => {
